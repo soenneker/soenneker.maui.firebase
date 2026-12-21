@@ -23,7 +23,7 @@ public class FirebaseMauiBuilder
 {
     private readonly MauiAppBuilder _builder;
     private readonly FirebaseConfig _config;
-    private readonly List<Action<object?, FirebaseConfig>> _serviceConfigurations = [];
+    private List<Action<object?, FirebaseConfig>>? _serviceConfigurations;
     private bool _lifecycleConfigured;
 
     public FirebaseMauiBuilder(MauiAppBuilder builder, FirebaseConfig config)
@@ -50,11 +50,7 @@ public class FirebaseMauiBuilder
                     ? FirebaseApp.InitializeApp(app, _config.Options)
                     : FirebaseApp.InitializeApp(app);
 
-                foreach (var configure in _serviceConfigurations)
-                {
-                    configure(firebaseApp, _config);
-                }
-
+                ConfigureServices(firebaseApp);
             }));
 #endif
 
@@ -69,10 +65,7 @@ public class FirebaseMauiBuilder
                 {
                     global::Firebase.Core.App.Configure();
                 }
-                foreach (var configure in _serviceConfigurations)
-                {
-                    configure(null, _config);
-                }
+                ConfigureServices(null);
 
                 return true;
             }));
@@ -84,6 +77,15 @@ public class FirebaseMauiBuilder
         return this;
     }
 
+    private void ConfigureServices(object? app)
+    {
+        if (_serviceConfigurations is null)
+            return;
+
+        foreach (var configure in _serviceConfigurations)
+            configure(app, _config);
+    }
+
     /// <summary>
     /// Adds service.
     /// </summary>
@@ -91,7 +93,7 @@ public class FirebaseMauiBuilder
     /// <returns>The same builder instance, so additional classes or variants can be chained.</returns>
     public FirebaseMauiBuilder AddService(Action<object?, FirebaseConfig> configureService)
     {
-        _serviceConfigurations.Add(configureService);
+        (_serviceConfigurations ??= new(2)).Add(configureService);
         return this;
     }
 
